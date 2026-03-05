@@ -1,0 +1,16 @@
+# compiled objects
+*.o
+
+# executables
+*.exe
+*.out
+*.a
+
+# VSCode settings
+.vscode/
+
+# build folders
+build/
+
+# temporary files
+*.log
