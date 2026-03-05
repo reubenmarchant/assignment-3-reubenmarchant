@@ -3,26 +3,36 @@
 // Header guard to prevent multiple inclusions
 
 
-
 #include <string>
 
+// Simple struct to represent a date
+struct Date {
+
+    int year;   // four digit year
+    int month;  // month number (1-12)
+    int day;    // day of month (1-31)
+
+};
+
+
 // Class representing a radioactive source
-// currently only has an ID and a type, but can be expanded in the future
 class Source {
 // private variables must be accessed through getters and setters to maintain encapsulation
 private:
     int id_;
     std::string type_;
+    Date acquisitionDate_;
 
 // public variables and methods can be accessed from outside the class
 public:
     // Minimal constructor for now
-    Source(int id, const std::string& type);
+    Source(int id, const std::string& type, const Date& date);
 
     // Getters
     int getId() const;
     std::string getType() const;
-
+    Date getDate() const;
+    
     // Utility
     std::string toString() const;
 };

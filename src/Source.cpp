@@ -4,9 +4,10 @@
 
 
 // Implementation of the Source class methods
-// member variables and initialised in the constructor initializer list for efficiency
-Source::Source(int id, const std::string& type)
-    : id_(id), type_(type) {}
+Source::Source(int id, const std::string& type, const Date& date)
+    : id_(id), type_(type), acquisitionDate_(date)
+{
+}
 
 // Getter returning the ID of the source
 int Source::getId() const {
@@ -18,9 +19,23 @@ std::string Source::getType() const {
     return type_;
 }
 
+// Getter returning the acquisition date of the source
+Date Source::getDate() const {
+    return acquisitionDate_;
+}
+
 // Utility method to convert the Source object to a string
 std::string Source::toString() const {
+
     std::ostringstream oss;
-    oss << "Source{id=" << id_ << ", type=" << type_ << "}";
+
+    oss << "Source{id=" << id_
+        << ", type=" << type_
+        << ", acquired="
+        << acquisitionDate_.year << "-"
+        << acquisitionDate_.month << "-"
+        << acquisitionDate_.day
+        << "}";
+        
     return oss.str();
 }
