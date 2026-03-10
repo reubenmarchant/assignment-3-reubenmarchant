@@ -3,6 +3,8 @@
 #include <stdexcept>
 // include the header file for the Source class
     
+// Definition of the static member variable usedIds
+std::unordered_set<int> Source::usedIds;
 
 // Implementation of the Source class methods
 Source::Source(int id, const std::string& type, const Date& date, double activity)
@@ -12,6 +14,33 @@ Source::Source(int id, const std::string& type, const Date& date, double activit
     if (activity <= 0) {
     throw std::invalid_argument("Activity must be greater than zero.");
     }
+
+    // Validate the acquisition date using the helper function
+    if (!isValidDate(date)) {
+        throw std::invalid_argument("Invalid acquisition date.");
+    }
+
+    // Check for unique ID
+    if (usedIds.count(id) > 0) {
+        throw std::invalid_argument("Source ID already exists.");
+    }
+
+    usedIds.insert(id);
+}
+
+// Helper function to validate the date
+bool Source::isValidDate(const Date& date) {
+
+    if (date.month < 1 || date.month > 12)
+        return false;
+
+    if (date.day < 1 || date.day > 31)
+        return false;
+
+    if (date.year < 1900)
+        return false;
+
+    return true;
 }
 
 // Getter returning the ID of the source

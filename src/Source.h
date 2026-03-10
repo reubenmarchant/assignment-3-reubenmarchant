@@ -2,8 +2,8 @@
 #define SOURCE_H
 // Header guard to prevent multiple inclusions
 
-
 #include <string>
+#include <unordered_set>
 
 // Simple struct to represent a date
 struct Date {
@@ -23,6 +23,11 @@ private:
     std::string type_;
     Date acquisitionDate_;
     double activity_;      
+
+    // Static member to track used IDs for uniqueness
+    // static means this variable is shared across all instances of the Source class
+    static std::unordered_set<int> usedIds;
+    static bool isValidDate(const Date& date);
 
 // public variables and methods can be accessed from outside the class
 public:
