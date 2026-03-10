@@ -22,16 +22,18 @@ private:
     int id_;
     std::string type_;
     Date acquisitionDate_;
+    double activity_;      
 
 // public variables and methods can be accessed from outside the class
 public:
     // Minimal constructor for now
-    Source(int id, const std::string& type, const Date& date);
+    Source(int id, const std::string& type, const Date& date, double activity);
 
     // Getters
     int getId() const;
     std::string getType() const;
     Date getDate() const;
+    double getActivity() const;
     
     // Utility
     std::string toString() const;
