@@ -1,5 +1,6 @@
 #include <iostream>
 #include "Source.h"
+#include "Detector.h"
 
 int main() {
 
@@ -12,8 +13,11 @@ int main() {
         Source s1(1, "Na-22", d1, 1200.5);
         Source s2(2, "Cs-136", d2, 900.0);
 
+        Detector detector("Geiger", true);
+
         std::cout << s1.toString() << std::endl;
         std::cout << s2.toString() << std::endl;
+        std::cout << detector.toString() << std::endl;
 
         // Source s3(1, "Co-92", d1, 500); // This will throw an error due to duplicate ID
     }
@@ -22,7 +26,7 @@ int main() {
     catch (const std::exception& e) {
         // Print the error message to the console
         std::cerr << "Error: " << e.what() << std::endl;
-
+        return 1;
     }
     return 0;
 }
