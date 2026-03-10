@@ -2,9 +2,9 @@
 #define DETECTOR_H
 
 #include <string>
+#include "Source.h"
 
 // Class representing a detector
-
 class Detector {
 
 private:
@@ -25,6 +25,9 @@ public:
 
     //Setter function for the detector power state
     void setIsOn(bool isOn);
+
+    // Method to simulate measuring a source and updating the counts
+    int measure(const Source& source);
 
     // Returns a formatted string representation of the detector
     std::string toString() const;
