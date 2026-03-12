@@ -1,50 +1,56 @@
 #ifndef SOURCE_H
 #define SOURCE_H
-// Header guard to prevent multiple inclusions
 
 #include <string>
 #include <unordered_set>
 
-// Simple struct to represent a date
-struct Date {
-
-    int year;   // four digit year
-    int month;  // month number (1-12)
-    int day;    // day of month (1-31)
-
+// struct to represent a date with year, month, and day fields
+struct Date
+{
+    int year;
+    int month;
+    int day;
 };
 
-
-// Class representing a radioactive source
-class Source {
-// private variables must be accessed through getters and setters to maintain encapsulation
+class Source
+{
 private:
+    // Source properties
     int id_;
     std::string type_;
-    Date acquisitionDate_;
-    double activity_;      
+    Date acquisition_date_;
+    double activity_;
 
-    // Static member to track used IDs for uniqueness
-    // static means this variable is shared across all instances of the Source class
-    static std::unordered_set<int> usedIds;
+    // Static set to track used IDs and ensure uniqueness
+    static std::unordered_set<int> used_ids_;
+
+    // Validation functions for source properties
     static bool isValidDate(const Date& date);
+    static bool isValidType(const std::string& type);
 
-// public variables and methods can be accessed from outside the class
 public:
-    // Minimal constructor for now
+    // Constructors and destructor
+    Source();
     Source(int id, const std::string& type, const Date& date, double activity);
+    ~Source();
 
-    // Disable copying of source objects to maintain unique IDs
+    // Delete copy constructor and copy assignment operator to prevent copying of Source objects
     Source(const Source&) = delete;
     Source& operator=(const Source&) = delete;
 
-    // Getters
+    // Getters and setters for source properties
     int getId() const;
     std::string getType() const;
     Date getDate() const;
     double getActivity() const;
-    
-    // Utility
+
+    // Setters include validation and manage the static set of used IDs to ensure uniqueness
+    void setId(int id);
+    void setType(const std::string& type);
+    void setDate(const Date& date);
+    void setActivity(double activity);
+
+    // Method to return a string representation of the Source object for easy printing
     std::string toString() const;
 };
 

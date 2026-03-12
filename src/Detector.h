@@ -2,34 +2,38 @@
 #define DETECTOR_H
 
 #include <string>
+
 #include "Source.h"
 
-// Class representing a detector
-class Detector {
-
+class Detector
+{
 private:
+    // Detector properties
+    std::string type_;
+    bool is_on_;
+    int counts_;
 
-    std::string type_;   // detector type
-    bool isOn_;          // true means detector is on, false means off
-    int counts_;         // stores the most recent measured count value
+    // Validation function for detector type
+    static bool isValidType(const std::string& type);
 
 public:
+    // Constructors and destructor
+    Detector();
+    Detector(const std::string& type, bool is_on);
+    ~Detector();
 
-    // Constructor to initialize the detector with a type and initial state (on/off)
-    Detector(const std::string& type, bool isOn);
-
-    // Getters for the detector's properties
+    // Getters and setters for detector properties
     std::string getType() const;
     bool getIsOn() const;
     int getCounts() const;
 
-    //Setter function for the detector power state
-    void setIsOn(bool isOn);
+    // Setters include validation for the type
+    void setType(const std::string& type);
+    void setIsOn(bool is_on);
+    void setCounts(int counts);
 
-    // Method to simulate measuring a source and updating the counts
+    // Method to perform a measurement on a Source object and return the number of counts detected
     int measure(const Source& source);
-
-    // Returns a formatted string representation of the detector
     std::string toString() const;
 };
 

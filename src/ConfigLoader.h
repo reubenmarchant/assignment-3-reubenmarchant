@@ -8,20 +8,18 @@
 #include "Source.h"
 #include "Detector.h"
 
-// Struct to hold the simulation configuration data loaded from the file
-struct SimulationConfig {
-
-    // The detector configuration for the simulation
+// Struct to hold the simulation configuration, including the detector and a vector of unique pointers to Source objects.
+struct SimulationConfig
+{
     Detector detector;
     std::vector<std::unique_ptr<Source>> sources;
 
-    // Constructor to initialize the simulation configuration with a detector
-    SimulationConfig(const Detector& detectorValue)
-        : detector(detectorValue) {
+    SimulationConfig(const Detector& detector_value)
+        : detector(detector_value)
+    {
     }
 };
 
-// Function to load the simulation configuration from a file
 SimulationConfig loadConfig(const std::string& filename);
 
 #endif

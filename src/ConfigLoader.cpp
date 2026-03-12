@@ -11,7 +11,7 @@ static std::pair<std::string, std::string> splitKeyValue(const std::string& toke
 
     std::size_t pos = token.find('=');
 
-    // If there is no '=' character, the token is invalid
+    // If there is no  '=' character, the token is invalid
     if (pos == std::string::npos) {
         throw std::invalid_argument("Invalid token in config file: " + token);
     }
