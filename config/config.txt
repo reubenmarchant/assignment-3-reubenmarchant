@@ -1,0 +1,4 @@
+DETECTOR type=Geiger status=on
+SOURCE id=1 type=Na-22 date=2026-03-03 activity=1200.5
+SOURCE id=2 type=Cs-136 date=2025-11-10 activity=900.0
+SOURCE id=3 type=Co-92 date=2024-07-22 activity=650.25

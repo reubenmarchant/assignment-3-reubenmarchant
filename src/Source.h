@@ -34,6 +34,10 @@ public:
     // Minimal constructor for now
     Source(int id, const std::string& type, const Date& date, double activity);
 
+    // Disable copying of source objects to maintain unique IDs
+    Source(const Source&) = delete;
+    Source& operator=(const Source&) = delete;
+
     // Getters
     int getId() const;
     std::string getType() const;

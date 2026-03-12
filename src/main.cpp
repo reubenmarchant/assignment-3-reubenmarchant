@@ -1,6 +1,7 @@
+#include "ConfigLoader.h"
+
 #include <iostream>
 
-#include "ConfigLoader.h"
 
 int main() {
 
