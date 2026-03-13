@@ -3,158 +3,385 @@
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
+#include <string>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
+/*
+Split a token of the form key=value into its two parts.
+Throws an exception if the token is malformed.
+*/
+static std::pair<std::string, std::string> splitKeyValue(const std::string& token)
+{
+    std::size_t equals_position = token.find('=');
 
-// Helper function to split a key=value token into its components
-static std::pair<std::string, std::string> splitKeyValue(const std::string& token) {
-
-    std::size_t pos = token.find('=');
-
-    // If there is no  '=' character, the token is invalid
-    if (pos == std::string::npos) {
-        throw std::invalid_argument("Invalid token in config file: " + token);
+    if (equals_position == std::string::npos)
+    {
+        throw std::invalid_argument("Invalid config token (expected key=value): " + token);
     }
 
-    // Split the token into key and value parts
-    std::string key = token.substr(0, pos);
-    std::string value = token.substr(pos + 1);
+    if (equals_position == 0 || equals_position == token.length() - 1)
+    {
+        throw std::invalid_argument("Invalid config token (empty key or value): " + token);
+    }
 
-    return {key, value};
+    std::string key = token.substr(0, equals_position);
+    std::string value = token.substr(equals_position + 1);
+
+    return std::make_pair(key, value);
 }
 
-// Helper function to parse a date string in the format "YYYY-MM-DD" into a Date struct
-static Date parseDate(const std::string& dateText) {
+/*
+Trim leading and trailing spaces from a string.
+Useful when reading whole-value fields such as detector type.
+*/
+static std::string trim(const std::string& text)
+{
+    std::size_t start = text.find_first_not_of(" \t\r\n");
+    std::size_t end = text.find_last_not_of(" \t\r\n");
 
-    // The expected format is "YYYY-MM-DD". We can use a stringstream to parse this.
+    if (start == std::string::npos)
+    {
+        return "";
+    }
+
+    return text.substr(start, end - start + 1);
+}
+
+/*
+Parse a date string in the format YYYY-MM-DD.
+*/
+static Date parseDate(const std::string& date_text)
+{
     Date date;
-    char dash1;
-    char dash2;
+    char dash_1;
+    char dash_2;
 
-    // Create a stringstream from the date text
-    std::istringstream iss(dateText);
+    std::istringstream stream(date_text);
+    stream >> date.year >> dash_1 >> date.month >> dash_2 >> date.day;
 
-    // Parse the year, month, and day, expecting dashes in between
-    iss >> date.year >> dash1 >> date.month >> dash2 >> date.day;
-
-    // Validate the parsing and the format
-    if (!iss || dash1 != '-' || dash2 != '-') {
-        throw std::invalid_argument("Invalid date format: " + dateText);
+    if (!stream || dash_1 != '-' || dash_2 != '-')
+    {
+        throw std::invalid_argument("Invalid date format: " + date_text +
+                                    ". Expected YYYY-MM-DD.");
     }
 
     return date;
 }
 
-// Function to load the simulation configuration from a file
-SimulationConfig loadConfig(const std::string& filename) {
+/*
+Parse an integer and ensure the whole string was consumed.
+*/
+static int parseInt(const std::string& text, const std::string& field_name)
+{
+    std::size_t processed_characters = 0;
+    int value = 0;
 
-    // Open the configuration file for reading
+    try
+    {
+        value = std::stoi(text, &processed_characters);
+    }
+    catch (const std::exception&)
+    {
+        throw std::invalid_argument("Invalid integer for " + field_name + ": " + text);
+    }
+
+    if (processed_characters != text.length())
+    {
+        throw std::invalid_argument("Invalid integer for " + field_name + ": " + text);
+    }
+
+    return value;
+}
+
+/*
+Parse a floating-point value and ensure the whole string was consumed.
+*/
+static double parseDouble(const std::string& text, const std::string& field_name)
+{
+    std::size_t processed_characters = 0;
+    double value = 0.0;
+
+    try
+    {
+        value = std::stod(text, &processed_characters);
+    }
+    catch (const std::exception&)
+    {
+        throw std::invalid_argument("Invalid floating-point value for " + field_name + ": " + text);
+    }
+
+    if (processed_characters != text.length())
+    {
+        throw std::invalid_argument("Invalid floating-point value for " + field_name + ": " + text);
+    }
+
+    return value;
+}
+
+/*
+Parse a config line into a map of key/value pairs.
+
+This function supports values containing spaces by treating everything
+after "type=" as part of the type value until the next recognised key
+appears. That allows detector types such as "Germanium detector".
+*/
+static std::unordered_map<std::string, std::string> parseFields(const std::string& line_after_record_type)
+{
+    std::unordered_map<std::string, std::string> fields;
+
+    const std::vector<std::string> valid_keys = {"id", "type", "date", "activity", "status"};
+
+    std::size_t position = 0;
+
+    while (position < line_after_record_type.length())
+    {
+        while (position < line_after_record_type.length() &&
+               (line_after_record_type[position] == ' ' ||
+                line_after_record_type[position] == '\t'))
+        {
+            position++;
+        }
+
+        if (position >= line_after_record_type.length())
+        {
+            break;
+        }
+
+        std::size_t equals_position = line_after_record_type.find('=', position);
+
+        if (equals_position == std::string::npos)
+        {
+            throw std::invalid_argument("Invalid config field near: " +
+                                        line_after_record_type.substr(position));
+        }
+
+        std::string key = trim(line_after_record_type.substr(position, equals_position - position));
+
+        bool valid_key = false;
+        for (std::size_t i = 0; i < valid_keys.size(); i++)
+        {
+            if (key == valid_keys[i])
+            {
+                valid_key = true;
+                break;
+            }
+        }
+
+        if (!valid_key)
+        {
+            throw std::invalid_argument("Unknown config key: " + key);
+        }
+
+        if (fields.count(key) > 0)
+        {
+            throw std::invalid_argument("Duplicate config key on one line: " + key);
+        }
+
+        std::size_t value_start = equals_position + 1;
+        std::size_t next_key_position = std::string::npos;
+
+        for (std::size_t search_position = value_start;
+             search_position < line_after_record_type.length();
+             search_position++)
+        {
+            if (line_after_record_type[search_position] != ' ')
+            {
+                continue;
+            }
+
+            std::size_t candidate_start = search_position + 1;
+
+            for (std::size_t i = 0; i < valid_keys.size(); i++)
+            {
+                const std::string& candidate_key = valid_keys[i];
+                std::string prefix = candidate_key + "=";
+
+                if (line_after_record_type.compare(candidate_start,
+                                                  prefix.length(),
+                                                  prefix) == 0)
+                {
+                    next_key_position = search_position;
+                    break;
+                }
+            }
+
+            if (next_key_position != std::string::npos)
+            {
+                break;
+            }
+        }
+
+        std::string value;
+
+        if (next_key_position == std::string::npos)
+        {
+            value = trim(line_after_record_type.substr(value_start));
+            position = line_after_record_type.length();
+        }
+        else
+        {
+            value = trim(line_after_record_type.substr(value_start,
+                                                       next_key_position - value_start));
+            position = next_key_position + 1;
+        }
+
+        if (value.empty())
+        {
+            throw std::invalid_argument("Empty value for config key: " + key);
+        }
+
+        fields[key] = value;
+    }
+
+    return fields;
+}
+
+SimulationConfig loadConfig(const std::string& filename)
+{
     std::ifstream file(filename);
 
-    // If the file cannot be opened, throw an exception
-    if (!file) {
+    if (!file)
+    {
         throw std::runtime_error("Could not open config file: " + filename);
     }
 
-    // Read the file line by line and parse the detector and source information
     std::string line;
-    bool detectorFound = false;
-
-
-    Detector detector("Geiger", false);
+    bool detector_found = false;
+    Detector detector;
     std::vector<std::unique_ptr<Source>> sources;
+    int line_number = 0;
 
-    // Loop through each line of the file
-    while (std::getline(file, line)) {
+    while (std::getline(file, line))
+    {
+        line_number++;
 
-        // Skip empty lines
-        if (line.empty()) {
+        line = trim(line);
+
+        /*
+        Skip empty lines and comment lines.
+        */
+        if (line.empty() || line[0] == '#')
+        {
             continue;
         }
 
-        // Use a stringstream to parse the line into tokens
-        std::istringstream lineStream(line);
-        std::string recordType;
+        std::istringstream line_stream(line);
+        std::string record_type;
+        line_stream >> record_type;
 
-        // The first token indicates the type of record (DETECTOR or SOURCE)
-        lineStream >> recordType;
+        std::string remainder_of_line;
+        std::getline(line_stream, remainder_of_line);
+        remainder_of_line = trim(remainder_of_line);
 
-        // Parse the rest of the line based on the record type
-        if (recordType == "DETECTOR") {
-
-            // Parse the key=value pairs for the detector configuration
-            std::string token;
-            std::string detectorType;
-            bool isOn = false;
-
-            // Loop through the remaining tokens in the line and extract the detector properties
-            while (lineStream >> token) {
-                auto pair = splitKeyValue(token);
-
-                if (pair.first == "type") {
-                    detectorType = pair.second;
-                }
-                else if (pair.first == "status") {
-                    if (pair.second == "on") {
-                        isOn = true;
-                    }
-                    else if (pair.second == "off") {
-                        isOn = false;
-                    }
-                    else {
-                        throw std::invalid_argument("Invalid detector status: " + pair.second);
-                    }
-                }
+        if (record_type == "DETECTOR")
+        {
+            if (detector_found)
+            {
+                throw std::invalid_argument("Multiple detector definitions found in config file at line " +
+                                            std::to_string(line_number) + ".");
             }
 
-            // Create the Detector object with the parsed properties
-            detector = Detector(detectorType, isOn);
-            detectorFound = true;
-        }
-        // Parse a source record and create a Source object
-        else if (recordType == "SOURCE") {
+            std::unordered_map<std::string, std::string> fields = parseFields(remainder_of_line);
 
-            std::string token;
-
-            // Variables to hold the parsed source properties
-            int id = 0;
-            std::string type;
-            Date date = {2000, 1, 1};
-            double activity = 0.0;
-
-            // Loop through the remaining tokens in the line and extract the source properties
-            while (lineStream >> token) {
-                auto pair = splitKeyValue(token);
-
-                if (pair.first == "id") {
-                    id = std::stoi(pair.second);
-                }
-                else if (pair.first == "type") {
-                    type = pair.second;
-                }
-                else if (pair.first == "date") {
-                    date = parseDate(pair.second);
-                }
-                else if (pair.first == "activity") {
-                    activity = std::stod(pair.second);
-                }
+            if (fields.count("type") == 0)
+            {
+                throw std::invalid_argument("Missing detector type at line " +
+                                            std::to_string(line_number) + ".");
             }
 
-            // Create a Source object with the parsed properties and add it to the sources vector
-            sources.push_back(std::make_unique<Source>(id, type, date, activity));
+            if (fields.count("status") == 0)
+            {
+                throw std::invalid_argument("Missing detector status at line " +
+                                            std::to_string(line_number) + ".");
+            }
+
+            if (fields.size() != 2)
+            {
+                throw std::invalid_argument("Detector line contains invalid extra fields at line " +
+                                            std::to_string(line_number) + ".");
+            }
+
+            bool is_on = false;
+
+            if (fields["status"] == "on")
+            {
+                is_on = true;
+            }
+            else if (fields["status"] == "off")
+            {
+                is_on = false;
+            }
+            else
+            {
+                throw std::invalid_argument("Invalid detector status at line " +
+                                            std::to_string(line_number) +
+                                            ". Allowed values are on or off.");
+            }
+
+            detector = Detector(fields["type"], is_on);
+            detector_found = true;
         }
-        // If the record type is unrecognised, throw an exception
-        else {
-            throw std::invalid_argument("Unknown record type in config file: " + recordType);
+        else if (record_type == "SOURCE")
+        {
+            std::unordered_map<std::string, std::string> fields = parseFields(remainder_of_line);
+
+            if (fields.count("id") == 0)
+            {
+                throw std::invalid_argument("Missing source id at line " +
+                                            std::to_string(line_number) + ".");
+            }
+
+            if (fields.count("type") == 0)
+            {
+                throw std::invalid_argument("Missing source type at line " +
+                                            std::to_string(line_number) + ".");
+            }
+
+            if (fields.count("date") == 0)
+            {
+                throw std::invalid_argument("Missing source date at line " +
+                                            std::to_string(line_number) + ".");
+            }
+
+            if (fields.count("activity") == 0)
+            {
+                throw std::invalid_argument("Missing source activity at line " +
+                                            std::to_string(line_number) + ".");
+            }
+
+            if (fields.size() != 4)
+            {
+                throw std::invalid_argument("Source line contains invalid extra fields at line " +
+                                            std::to_string(line_number) + ".");
+            }
+
+            int id = parseInt(fields["id"], "source id");
+            Date date = parseDate(fields["date"]);
+            double activity = parseDouble(fields["activity"], "source activity");
+
+            sources.push_back(
+                std::make_unique<Source>(id, fields["type"], date, activity));
+        }
+        else
+        {
+            throw std::invalid_argument("Unknown record type at line " +
+                                        std::to_string(line_number) +
+                                        ": " + record_type);
         }
     }
 
-    // If no detector was defined in the file, throw an exception
-    if (!detectorFound) {
+    if (!detector_found)
+    {
         throw std::runtime_error("Config file does not define a detector.");
     }
 
-    // Create the SimulationConfig object with the loaded detector and sources and return it
+    if (sources.empty())
+    {
+        throw std::runtime_error("Config file does not define any sources.");
+    }
+
     SimulationConfig config(detector);
     config.sources = std::move(sources);
 
