@@ -1,3 +1,8 @@
+// PHYS30762 Assignment 3: Detector class.
+// Declares the detector used to measure source counts in the simulation.
+// Student ID: 11013199
+// Date: 14/03/26
+
 #ifndef DETECTOR_H
 #define DETECTOR_H
 
@@ -8,33 +13,33 @@
 class Detector
 {
 private:
-    // Detector properties
-    std::string type_;
-    bool is_on_;
-    int counts_;
+  //declaration of private member variables and functions for the Detector class
+  std::string type_;
+  bool is_on_;
+  int counts_;
 
-    // Validation function for detector type
-    static bool isValidType(const std::string& type);
+  static bool is_valid_type(const std::string& type);
+  static double get_efficiency_multiplier(const std::string& type);
+  static double get_background_counts(const std::string& type);
+  static Date get_measurement_date();
 
 public:
-    // Constructors and destructor
-    Detector();
-    Detector(const std::string& type, bool is_on);
-    ~Detector();
+  // constructors, destructor, getters, setters, and member functions for the Detector class
+  Detector();
+  Detector(const std::string& type, bool is_on);
+  ~Detector();
 
-    // Getters and setters for detector properties
-    std::string getType() const;
-    bool getIsOn() const;
-    int getCounts() const;
+  std::string get_type() const;
+  bool get_is_on() const;
+  int get_counts() const;
 
-    // Setters include validation for the type
-    void setType(const std::string& type);
-    void setIsOn(bool is_on);
-    void setCounts(int counts);
+  void set_type(const std::string& type);
+  void set_is_on(bool is_on);
+  void set_counts(int counts);
 
-    // Method to perform a measurement on a Source object and return the number of counts detected
-    int measure(const Source& source);
-    std::string toString() const;
+  int measure(const Source& source);
+
+  std::string to_string() const;
 };
 
 #endif
