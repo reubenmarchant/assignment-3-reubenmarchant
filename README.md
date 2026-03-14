@@ -1,3 +1,8 @@
+Compilation line to be entered in the terminal:
+g++ -std=c++17 -Wall -Wextra -pedantic src/main.cpp src/Source.cpp src/Detector.cpp src/ConfigLoader.cpp -o assignment3.exe
+followed by:
+./assignment3.exe
+
 This program simulates a simple radiation measurement experiment involving radioactive sources and a detector. The design of this code consits of two main classes, Source and Detector. 
 
 The Source class represents a radioactive source and stores the source ID, source type, acquisition date and the activity at acquisition in Bq/kg. The class also provides a method to calculate the current activity of the source using the formula A(t) = A(0) * (1/2)^(t / T_half), where T_half is the source half-life. 
